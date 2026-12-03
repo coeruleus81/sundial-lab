@@ -1,0 +1,17 @@
+{
+  "name": "sundial-lab",
+  "version": "0.1.0",
+  "description": "洹좎떆李??쒕??덉씠??Sundial Lab",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "build:static": "node scripts/build-static.mjs",
+    "preview:static": "npm run build:static && node scripts/preview-static.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.160.0"
+  }
+}

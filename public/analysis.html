@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sundial Lab · 수치 분석</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="analysis">
+<header class="top">
+  <div>
+    <h1>Sundial Lab <small>수치 분석 · Equation of Time</small></h1>
+    <p class="sub">시뮬레이션 결과를 숫자와 그래프로 검증한다. 균시차는 근사식이 아니라 시뮬레이션의 결과다.</p>
+  </div>
+  <nav class="tabs">
+    <a data-nav="./" href="./">🪐 궤도 보기</a>
+    <a data-nav="analysis.html" href="analysis.html" class="on" aria-current="page">📊 수치 분석</a>
+  </nav>
+  <div class="top-actions">
+    <button id="btnTour" class="primary">▶ 투어 모드</button>
+    <button id="btnShare">실험 저장·공유</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel" id="controls">
+    <section>
+      <h3>프리셋</h3>
+      <div id="presets" class="chips"></div>
+      <p id="presetNote" class="note"></p>
+    </section>
+    <section>
+      <h3>원인 변수</h3>
+      <label class="slider">이심률 e <output id="oE"></output>
+        <input id="sE" type="range" min="0" max="0.5" step="0.0001"></label>
+      <label class="slider">황도 경사 ε <output id="oEps"></output>
+        <input id="sEps" type="range" min="0" max="90" step="0.01"></label>
+      <label class="slider">근일점 경도 ϖ (태양중심) <output id="oVarpi"></output>
+        <input id="sVarpi" type="range" min="0" max="360" step="0.01"></label>
+    </section>
+    <section>
+      <h3>효과 분리</h3>
+      <div class="seg" id="mode" role="radiogroup">
+        <label><input type="radio" name="mode" value="both" checked> 둘 다</label>
+        <label><input type="radio" name="mode" value="ecc"> 이심률 효과만 <small>(ε=0)</small></label>
+        <label><input type="radio" name="mode" value="obl"> 기울기 효과만 <small>(e=0)</small></label>
+        <label><input type="radio" name="mode" value="none"> 둘 다 없음</label>
+      </div>
+    </section>
+    <section>
+      <h3>궤도 엔진</h3>
+      <select id="method">
+        <option value="verlet">뉴턴 중력 · Velocity Verlet</option>
+        <option value="rk4">뉴턴 중력 · RK4</option>
+        <option value="kepler">케플러 방정식 해석해</option>
+      </select>
+      <label class="slider">시간 간격 dt <output id="oDt"></output>
+        <input id="sDt" type="range" min="-3" max="0" step="0.01"></label>
+    </section>
+    <section>
+      <h3>관측지</h3>
+      <select id="city"></select>
+      <div class="row2">
+        <label>위도 φ [°]<input id="lat" type="number" step="0.01" min="-89.9" max="89.9"></label>
+        <label>경도 [°E]<input id="lon" type="number" step="0.01" min="-180" max="180"></label>
+      </div>
+      <p class="note" id="tzNote"></p>
+    </section>
+    <section>
+      <h3>현재 상태</h3>
+      <dl id="readout" class="readout"></dl>
+    </section>
+  </aside>
+
+  <main class="grid">
+    <section class="card wide" id="card-eot">
+      <header><h2>V2 균시차 그래프 <small>EoT = 시태양시 − 평균태양시 (양수: 해시계가 빠름)</small></h2>
+        <div class="toggles" id="seriesToggles"></div></header>
+      <canvas id="cvEot" class="tall"></canvas>
+      <p class="caption" id="capEot"></p>
+    </section>
+    <section class="card" id="card-sundial">
+      <header><h2>V3 해시계 뷰 <small>수평 해시계 · 시계와 비교</small></h2></header>
+      <canvas id="cvSundial" class="square"></canvas>
+      <p class="caption" id="capSundial"></p>
+    </section>
+    <section class="card" id="card-analemma">
+      <header><h2>V4 아날렘마 <small>매일 같은 시계 시각 12:00 의 태양</small></h2></header>
+      <canvas id="cvAnalemma" class="square"></canvas>
+      <p class="caption" id="capAnalemma"></p>
+    </section>
+    <section class="card" id="card-sky">
+      <header><h2>V5 하늘 뷰 <small>관측자 시점, 자오선과 태양</small></h2></header>
+      <canvas id="cvSky" class="square"></canvas>
+      <p class="caption" id="capSky"></p>
+    </section>
+    <section class="card" id="card-daylen">
+      <header><h2>하루 길이 그래프 <small>남중 탐지로 직접 측정한 시태양일 − 24 h</small></h2></header>
+      <canvas id="cvDay"></canvas>
+      <p class="caption" id="capDay"></p>
+    </section>
+    <section class="card" id="card-cross">
+      <header><h2>교차 검증 <small>경로 A (적경) vs 경로 B (남중 누적)</small></h2>
+        <button id="btnValidate" class="small">서버 기준값과 비교</button></header>
+      <canvas id="cvCross"></canvas>
+      <p class="caption" id="capCross"></p>
+    </section>
+    <section class="card" id="card-engine">
+      <header><h2>F1-c 엔진 비교 <small>수치적분 vs 케플러 해석해 (같은 dt)</small></h2></header>
+      <canvas id="cvEngine"></canvas>
+      <p class="caption" id="capEngine"></p>
+    </section>
+    <section class="card" id="card-limits">
+      <header><h2>모델의 한계</h2></header>
+      <ul class="limits">
+        <li>달·행성 섭동, 세차·장동, 지구 자전 속도 변화(ΔT), 대기 굴절을 무시한다.</li>
+        <li>회귀년과 근점년의 차이(약 25분/년)를 무시한다. 근일점 날짜가 매년 고정된다.</li>
+        <li>지구는 질점, 태양은 원점에 고정된 2체 문제다. 궤도는 황도면 위에 있다(황위 0).</li>
+        <li>달력은 계절에 고정한다: 춘분(태양 황경 0°)이 3월 20일 14:46 UT 가 되도록 근일점 통과 시각을 정한다.</li>
+        <li>그 결과 천문력 대비 수십 초 수준의 오차가 생긴다. 숨기지 않고 위 기준선(Spencer 근사식)과 비교해 보여 준다.</li>
+        <li>화성 프리셋의 근일점 위치(Ls ≈ 251°)는 추가 검증이 필요하다. 시간 단위는 화성 태양일(sol)이다.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer class="timeline">
+  <button id="btnPlay" class="primary" aria-label="재생">▶</button>
+  <select id="speed" aria-label="재생 속도">
+    <option value="h1">1시간/초</option>
+    <option value="d1">1일/초</option>
+    <option value="d3">3일/초</option>
+    <option value="d7" selected>7일/초</option>
+    <option value="d15">15일/초</option>
+    <option value="d30">30일/초</option>
+  </select>
+  <label class="tl-day"><span id="dayLabel"></span>
+    <input id="sDay" type="range" min="0" max="364" step="1"></label>
+  <label class="tl-hour">시계 시각 <span id="hourLabel"></span>
+    <input id="sHour" type="range" min="0" max="23.99" step="0.01"></label>
+  <button id="btnToday" class="small">오늘</button>
+</footer>
+
+<div id="tour" class="tour" hidden>
+  <div class="tour-head"><span id="tourStep"></span><button id="tourClose" class="small" aria-label="닫기">✕</button></div>
+  <h3 id="tourTitle"></h3>
+  <div id="tourBody"></div>
+  <div class="tour-nav"><button id="tourPrev">이전</button><button id="tourNext" class="primary">다음</button></div>
+</div>
+
+<dialog id="shareDlg">
+  <form method="dialog">
+    <h3>실험 저장·공유</h3>
+    <label>메모 <textarea id="shareMemo" maxlength="500" rows="3" placeholder="예: e=0.3 이면 아날렘마가 물방울 모양"></textarea></label>
+    <p id="shareResult" class="note"></p>
+    <div class="tour-nav"><button value="cancel">닫기</button><button id="shareSave" class="primary" value="default">저장</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

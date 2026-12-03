@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sundial Lab · 궤도 보기</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="orbit" class="orbit-page">
+<header class="top slim">
+  <div>
+    <h1>Sundial Lab <small>궤도 보기 · 행성의 공전과 자전</small></h1>
+  </div>
+  <nav class="tabs">
+    <a data-nav="./" href="./" class="on" aria-current="page">🪐 궤도 보기</a>
+    <a data-nav="analysis.html" href="analysis.html">📊 수치 분석</a>
+  </nav>
+</header>
+
+<div class="stage">
+  <div id="orbit3d" class="stage-view"></div>
+  <canvas id="cvOrbit" class="stage-view" hidden></canvas>
+  <div id="orbitHud" class="hud"></div>
+  <p class="hud-hint only3d">드래그: 회전 · 휠: 확대 · 우클릭 드래그: 이동</p>
+
+  <aside class="float-panel" id="floatPanel">
+    <div class="fp-head">
+      <button id="btnPlay2" class="primary small">▶ 공전 재생</button>
+      <button id="fpToggle" class="small" aria-label="패널 접기">⟩</button>
+    </div>
+    <div class="fp-body">
+      <div class="fp-row">
+        <div class="seg-inline" role="radiogroup">
+          <label><input type="radio" name="dim" value="3d" checked> 3D</label>
+          <label><input type="radio" name="dim" value="2d"> 2D</label>
+        </div>
+        <label class="chk only3d"><input id="follow" type="checkbox"> 지구 따라가기</label>
+        <button id="camReset" class="small only3d">시점 초기화</button>
+      </div>
+      <div class="fp-row">
+        <label>과장 <select id="exag"><option value="1">×1 실제</option><option value="5">×5</option><option value="10" selected>×10</option><option value="20">×20</option></select></label>
+        <label class="ctl-range only2d">시점 <input id="tilt" type="range" min="0" max="80" step="1"></label>
+      </div>
+      <h3>행성</h3>
+      <div class="mini-chips" id="presets2"></div>
+      <h3>궤도·자전 변수</h3>
+      <label class="slider">이심률 e <output id="oE2"></output><input id="sE2" type="range" min="0" max="0.5" step="0.0001"></label>
+      <label class="slider">근일점 경도 ϖ <output id="oVarpi2"></output><input id="sVarpi2" type="range" min="0" max="360" step="0.01"></label>
+      <label class="slider">자전축 기울기 ε <output id="oEps2"></output><input id="sEps2" type="range" min="0" max="90" step="0.01"></label>
+      <label class="chk"><input id="refOrbit" type="checkbox" checked> 실제 지구 궤도(점선) 겹쳐 보기</label>
+      <h3>결과: 균시차</h3>
+      <p class="note" id="orbitEot"></p>
+      <canvas id="cvMiniEot" class="mini"></canvas>
+      <p class="note">숫자로 자세히 보려면 위의 <b>📊 수치 분석</b>으로. 지금 설정이 그대로 넘어간다.</p>
+    </div>
+  </aside>
+</div>
+
+<footer class="timeline">
+  <button id="btnPlay" class="primary" aria-label="재생">▶</button>
+  <select id="speed" aria-label="재생 속도">
+    <option value="h1">1시간/초</option>
+    <option value="d1">1일/초</option>
+    <option value="d3">3일/초</option>
+    <option value="d7" selected>7일/초</option>
+    <option value="d15">15일/초</option>
+    <option value="d30">30일/초</option>
+  </select>
+  <label class="tl-day"><span id="dayLabel"></span>
+    <input id="sDay" type="range" min="0" max="364" step="1"></label>
+  <label class="tl-hour">시계 시각 <span id="hourLabel"></span>
+    <input id="sHour" type="range" min="0" max="23.99" step="0.01"></label>
+  <button id="btnToday" class="small">오늘</button>
+</footer>
+
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+<script type="module" src="js/main.js"></script>
+<script>
+  document.getElementById('fpToggle').onclick = () => {
+    const p = document.getElementById('floatPanel'); p.classList.toggle('collapsed');
+    document.getElementById('fpToggle').textContent = p.classList.contains('collapsed') ? '⟨' : '⟩';
+  };
+</script>
+</body>
+</html>
